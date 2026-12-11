@@ -8,6 +8,7 @@ use Commero\Models\User;
 use Commero\Payments\PaymentGatewayManager;
 use Commero\Services\CartService;
 use Commero\Services\NovaPoshtaService;
+use Commero\Services\NovaPostService;
 use Commero\Services\OrderPlacementService;
 use Commero\Support\Locales;
 use Commero\Support\Phone;
@@ -100,7 +101,7 @@ class CheckoutPage extends Component
         $shippingMethods = ShippingMethod::query()
             ->withTranslationsFor(app()->getLocale())
             ->where('is_active', true)
-            ->get(['id', 'code', 'name']);
+            ->get(['id', 'code', 'country_code', 'name']);
 
         $paymentMethods = PaymentMethod::query()
             ->withTranslationsFor(app()->getLocale())
@@ -184,6 +185,7 @@ class CheckoutPage extends Component
             'freeDeliveryProgressClass' => $this->getProgressClass($freeDeliveryProgress),
             'isLoggedIn' => auth()->check(),
             'novaPoshtaConfigured' => $novaPoshtaService->hasApiKey(),
+            'novaPoshtaMethodsConfigured' => $this->novaPoshtaMethodsConfigured($shippingMethods),
             'novaPoshtaMethodIds' => $shippingMethods
                 ->filter(fn (ShippingMethod $shippingMethod): bool => $shippingMethod->isNovaPoshta())
                 ->pluck('id')
@@ -221,8 +223,10 @@ class CheckoutPage extends Component
                 'required',
                 'integer',
                 Rule::in($shippingMethods->pluck('id')->all()),
-                function (string $attribute, mixed $value, Closure $fail) use ($requiresNovaPoshtaWarehouse): void {
-                    if ($requiresNovaPoshtaWarehouse && ! app(NovaPoshtaService::class)->hasApiKey()) {
+                function (string $attribute, mixed $value, Closure $fail) use ($requiresNovaPoshtaWarehouse, $shippingMethods): void {
+                    $method = $shippingMethods->firstWhere('id', (int) $value);
+
+                    if ($requiresNovaPoshtaWarehouse && $method && ! $this->novaPoshtaProviderConfigured($method)) {
                         $fail(__('Nova Poshta delivery is temporarily unavailable.'));
                     }
                 },
@@ -366,6 +370,26 @@ class CheckoutPage extends Component
         $this->deliveryStreet = '';
         $this->deliveryHouse = '';
         $this->deliveryApartment = '';
+    }
+
+    protected function novaPoshtaProviderConfigured(ShippingMethod $shippingMethod): bool
+    {
+        return $shippingMethod->isInternationalNovaPost()
+            ? app(NovaPostService::class)->hasApiKey()
+            : app(NovaPoshtaService::class)->hasApiKey();
+    }
+
+    /**
+     * @return array<int, bool> Nova Poshta / Nova Post method id => API key is configured
+     */
+    protected function novaPoshtaMethodsConfigured(Collection $shippingMethods): array
+    {
+        return $shippingMethods
+            ->filter(fn (ShippingMethod $shippingMethod): bool => $shippingMethod->isNovaPoshta())
+            ->mapWithKeys(fn (ShippingMethod $shippingMethod): array => [
+                (int) $shippingMethod->id => $this->novaPoshtaProviderConfigured($shippingMethod),
+            ])
+            ->all();
     }
 
     private function selectedShippingMethodRequiresNovaPoshta(Collection $shippingMethods): bool

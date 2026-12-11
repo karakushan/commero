@@ -16,6 +16,7 @@ class ShippingMethod extends Model
 
     protected $fillable = [
         'code',
+        'country_code',
         'name',
         'icon',
         'description',
@@ -46,12 +47,32 @@ class ShippingMethod extends Model
         );
     }
 
+    /**
+     * Destination country for Nova Post international delivery (PL, ES, ...).
+     * Null means domestic Nova Poshta (Ukraine).
+     */
+    public function novaPostCountryCode(): ?string
+    {
+        if (! $this->isNovaPoshta()) {
+            return null;
+        }
+
+        $country = strtoupper(trim((string) $this->country_code));
+
+        return $country !== '' && $country !== 'UA' ? $country : null;
+    }
+
+    public function isInternationalNovaPost(): bool
+    {
+        return $this->novaPostCountryCode() !== null;
+    }
+
     public function isNovaPoshta(): bool
     {
         $code = Str::lower((string) $this->code);
         $name = Str::lower((string) $this->name);
 
-        return Str::contains($code, ['nova-poshta', 'nova_poshta', 'novaposhta'])
-            || Str::contains($name, ['nova poshta', 'нова пошта']);
+        return Str::contains($code, ['nova-poshta', 'nova_poshta', 'novaposhta', 'nova-post', 'nova_post', 'novapost'])
+            || Str::contains($name, ['nova poshta', 'nova post', 'нова пошта']);
     }
 }

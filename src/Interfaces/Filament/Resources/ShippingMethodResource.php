@@ -55,6 +55,12 @@ class ShippingMethodResource extends AdminResource
                 ->dehydrated(),
             ...static::mainTranslationSections(),
             TextInput::make('code')->label(__('commero::admin.common.code'))->required()->unique(ignoreRecord: true),
+            TextInput::make('country_code')
+                ->label(__('commero::admin.site_setting.nova_post_country'))
+                ->helperText(__('commero::admin.site_setting.nova_post_country_hint'))
+                ->maxLength(2)
+                ->regex('/^[A-Za-z]{2}$/')
+                ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? strtoupper(trim($state)) : null),
             TextInput::make('sort')->label(__('commero::admin.common.sort'))->numeric()->default(0)->required(),
             FileUpload::make('icon')
                 ->label(__('commero::admin.common.icon'))

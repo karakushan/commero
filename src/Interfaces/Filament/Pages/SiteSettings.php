@@ -133,6 +133,13 @@ class SiteSettings extends Page
                                 ->autocomplete('off')
                                 ->helperText(__('commero::admin.site_setting.nova_poshta_api_key_hint'))
                                 ->maxLength(255),
+                            TextInput::make('nova_post_api_key')
+                                ->label(__('commero::admin.site_setting.nova_post_api_key'))
+                                ->password()
+                                ->revealable()
+                                ->autocomplete('off')
+                                ->helperText(__('commero::admin.site_setting.nova_post_api_key_hint'))
+                                ->maxLength(255),
                         ]),
                     Section::make(__('commero::admin.site_setting.payments_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
@@ -483,6 +490,7 @@ class SiteSettings extends Page
             'favicon_svg_path' => $record?->getRawOriginal('favicon_svg_path'),
             'favicon_png_path' => $record?->getRawOriginal('favicon_png_path'),
             'nova_poshta_api_key' => $record?->getAttribute('nova_poshta_api_key'),
+            'nova_post_api_key' => $record?->getAttribute('nova_post_api_key'),
             'google_maps_api_key' => $record?->getAttribute('google_maps_api_key'),
             'liqpay_public_key' => $record?->getAttribute('liqpay_public_key'),
             'liqpay_private_key' => $record?->getAttribute('liqpay_private_key'),
@@ -529,6 +537,7 @@ class SiteSettings extends Page
             'favicon_svg_path' => $this->normalizeTextValue($data['favicon_svg_path'] ?? null),
             'favicon_png_path' => $this->normalizeTextValue($data['favicon_png_path'] ?? null),
             'nova_poshta_api_key' => $data['nova_poshta_api_key'] ?? null,
+            'nova_post_api_key' => array_key_exists('nova_post_api_key', $data) ? $this->normalizeTextValue($data['nova_post_api_key']) : $record->nova_post_api_key,
             'google_maps_api_key' => $data['google_maps_api_key'] ?? null,
             'liqpay_public_key' => array_key_exists('liqpay_public_key', $data) ? $this->normalizeTextValue($data['liqpay_public_key']) : $record->liqpay_public_key,
             'liqpay_private_key' => array_key_exists('liqpay_private_key', $data) ? $this->normalizeTextValue($data['liqpay_private_key']) : $record->liqpay_private_key,

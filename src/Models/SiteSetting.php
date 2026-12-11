@@ -24,6 +24,7 @@ class SiteSetting extends Model
         'favicon_svg_path',
         'favicon_png_path',
         'nova_poshta_api_key',
+        'nova_post_api_key',
         'google_maps_api_key',
         'liqpay_public_key',
         'liqpay_private_key',
@@ -55,6 +56,7 @@ class SiteSetting extends Model
 
     protected $casts = [
         'nova_poshta_api_key' => 'encrypted',
+        'nova_post_api_key' => 'encrypted',
         'google_maps_api_key' => 'encrypted',
         'liqpay_public_key' => 'encrypted',
         'liqpay_private_key' => 'encrypted',
