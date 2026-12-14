@@ -355,6 +355,7 @@ return [
         ],
     ],
     'site_setting' => [
+        'groups' => ['general' => 'General', 'contacts' => 'Contacts', 'mail' => 'Mail', 'checkout' => 'Delivery & payment', 'seo' => 'SEO & marketing'],
         'general_section' => 'General settings',
         'mail_section' => 'Email sending settings',
         'mail_from_email' => 'Sender address',

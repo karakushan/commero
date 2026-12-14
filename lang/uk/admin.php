@@ -355,6 +355,7 @@ return [
         ],
     ],
     'site_setting' => [
+        'groups' => ['general' => 'Загальні', 'contacts' => 'Контакти', 'mail' => 'Пошта', 'checkout' => 'Доставка та оплата', 'seo' => 'SEO та маркетинг'],
         'general_section' => 'Загальні налаштування',
         'mail_section' => 'Налаштування відправки пошти',
         'mail_from_email' => 'Адреса відправника',

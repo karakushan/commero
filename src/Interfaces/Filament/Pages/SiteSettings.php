@@ -51,9 +51,59 @@ class SiteSettings extends Page
         $this->form->fill($this->getFormState());
     }
 
+    /**
+     * Top-level form sections shown on this page; null shows all of them.
+     *
+     * @var array<int, string>|null
+     */
+    protected static ?array $groupSections = ['general_section', 'price_currency_section'];
+
+    /**
+     * Settings pages, one per group, to register in a Filament panel.
+     *
+     * @return array<int, class-string<Page>>
+     */
+    public static function pages(): array
+    {
+        return [
+            SiteSettings::class,
+            SiteSettings\ContactSettings::class,
+            SiteSettings\MailSettings::class,
+            SiteSettings\CheckoutSettings::class,
+            SiteSettings\SeoSettings::class,
+        ];
+    }
+
     public static function getNavigationLabel(): string
     {
         return __('commero::admin.resources.site_setting.navigation');
+    }
+
+    /**
+     * Every group page is guarded by the permission of the main settings page.
+     */
+    protected static function getPagePermission(): ?string
+    {
+        $page = \BezhanSalleh\FilamentShield\Facades\FilamentShield::getPages()[SiteSettings::class] ?? null;
+
+        return $page ? array_key_first($page['permissions']) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $sections
+     * @return array<int, mixed>
+     */
+    protected function onlyGroupSections(array $sections): array
+    {
+        if (static::$groupSections === null) {
+            return array_values($sections);
+        }
+
+        return array_values(array_filter(
+            $sections,
+            fn (string $key): bool => $key === 'active_locale' || in_array($key, static::$groupSections, true),
+            ARRAY_FILTER_USE_KEY,
+        ));
     }
 
     public static function getNavigationGroup(): string|\UnitEnum|null
@@ -63,17 +113,22 @@ class SiteSettings extends Page
 
     public function getTitle(): string
     {
-        return __('commero::admin.resources.site_setting.navigation');
+        return __('commero::admin.resources.site_setting.navigation').': '.static::getGroupLabel();
+    }
+
+    public static function getGroupLabel(): string
+    {
+        return __('commero::admin.site_setting.groups.general');
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Form::make([
-                    Hidden::make(static::ACTIVE_LOCALE_FIELD)
+                Form::make($this->onlyGroupSections([
+                    'active_locale' => Hidden::make(static::ACTIVE_LOCALE_FIELD)
                         ->dehydrated(),
-                    Section::make(__('commero::admin.site_setting.general_section'))
+                    'general_section' => Section::make(__('commero::admin.site_setting.general_section'))
                         ->schema([
                             TextInput::make('site_name')->label(__('commero::admin.site_setting.site_name'))->maxLength(255),
                             FileUpload::make('logo_path')
@@ -105,7 +160,7 @@ class SiteSettings extends Page
                                 ->helperText(__('commero::admin.site_setting.favicon_png_path_hint')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.mail_section'))
+                    'mail_section' => Section::make(__('commero::admin.site_setting.mail_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->schema([
                             TextInput::make('mail_from_email')
@@ -119,7 +174,7 @@ class SiteSettings extends Page
                                 ->helperText(__('commero::admin.site_setting.mail_from_name_hint')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.delivery_section'))
+                    'delivery_section' => Section::make(__('commero::admin.site_setting.delivery_section'))
                         ->schema([
                             Select::make('merchant_return_link')
                                 ->label(__('commero::admin.site_setting.merchant_return_link'))
@@ -143,7 +198,7 @@ class SiteSettings extends Page
                                 ->helperText(__('commero::admin.site_setting.nova_post_api_key_hint'))
                                 ->maxLength(255),
                         ]),
-                    Section::make(__('commero::admin.site_setting.payments_section'))
+                    'payments_section' => Section::make(__('commero::admin.site_setting.payments_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(fn (): string => __('commero::admin.site_setting.liqpay_hint', ['url' => route('payment.callback', ['gateway' => 'liqpay'])]))
                         ->schema([
@@ -161,7 +216,7 @@ class SiteSettings extends Page
                                 ->label(__('commero::admin.site_setting.liqpay_sandbox')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.privat_payparts_section'))
+                    'privat_payparts_section' => Section::make(__('commero::admin.site_setting.privat_payparts_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(fn (): string => __('commero::admin.site_setting.privat_payparts_hint', ['url' => route('payment.callback', ['gateway' => 'privat-payparts'])]))
                         ->schema([
@@ -186,7 +241,7 @@ class SiteSettings extends Page
                                 ->helperText(__('commero::admin.site_setting.privat_payparts_hold_hint')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.tracking_section'))
+                    'tracking_section' => Section::make(__('commero::admin.site_setting.tracking_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(__('commero::admin.site_setting.tracking_hint'))
                         ->schema([
@@ -213,7 +268,7 @@ class SiteSettings extends Page
                                 ->columnSpanFull(),
                         ])
                         ->columns(3),
-                    Section::make(__('commero::admin.site_setting.google_shopping_section'))
+                    'google_shopping_section' => Section::make(__('commero::admin.site_setting.google_shopping_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(fn (): string => __('commero::admin.site_setting.google_shopping_hint', ['url' => GoogleShoppingFeed::url()]))
                         ->schema([
@@ -226,7 +281,7 @@ class SiteSettings extends Page
                                 ->minValue(1),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.sitemap_section'))
+                    'sitemap_section' => Section::make(__('commero::admin.site_setting.sitemap_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default() && $this->getSitemapOptions() !== [])
                         ->description(fn (): string => __('commero::admin.site_setting.sitemap_hint', ['url' => url('/'.ltrim((string) config('commero.sitemap.index_path', 'sitemap.xml'), '/'))]))
                         ->schema([
@@ -236,7 +291,7 @@ class SiteSettings extends Page
                                 ->bulkToggleable()
                                 ->columns(2),
                         ]),
-                    Section::make(__('commero::admin.site_setting.monobank_parts_section'))
+                    'monobank_parts_section' => Section::make(__('commero::admin.site_setting.monobank_parts_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(fn (): string => __('commero::admin.site_setting.monobank_parts_hint', ['url' => route('payment.callback', ['gateway' => 'monobank-parts'])]))
                         ->schema([
@@ -260,7 +315,7 @@ class SiteSettings extends Page
                                 ->label(__('commero::admin.site_setting.monobank_parts_sandbox')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.price_currency_section'))
+                    'price_currency_section' => Section::make(__('commero::admin.site_setting.price_currency_section'))
                         ->schema([
                             Toggle::make('multi_currency_enabled')
                                 ->label(__('commero::admin.site_setting.multi_currency_enabled'))
@@ -276,7 +331,7 @@ class SiteSettings extends Page
                                 ->label(__('commero::admin.site_setting.show_price_decimals')),
                         ])
                         ->columns(2),
-                    Section::make(__('commero::admin.site_setting.contacts'))
+                    'contacts' => Section::make(__('commero::admin.site_setting.contacts'))
                         ->schema([
                             Repeater::make('contacts')
                                 ->label(__('commero::admin.site_setting.contacts'))
@@ -304,7 +359,7 @@ class SiteSettings extends Page
                                 ->columns(4)
                                 ->columnSpanFull(),
                         ]),
-                    Section::make(__('commero::admin.site_setting.addresses'))
+                    'addresses' => Section::make(__('commero::admin.site_setting.addresses'))
                         ->description(__('commero::admin.site_setting.addresses_hint'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->schema([
@@ -337,7 +392,7 @@ class SiteSettings extends Page
                                 ->columns(2)
                                 ->columnSpanFull(),
                         ]),
-                    Section::make(__('commero::admin.site_setting.social_links'))
+                    'social_links' => Section::make(__('commero::admin.site_setting.social_links'))
                         ->schema([
                             Repeater::make('social_links')
                                 ->label(__('commero::admin.site_setting.social_links'))
@@ -370,7 +425,7 @@ class SiteSettings extends Page
                                 ->columns(4)
                                 ->columnSpanFull(),
                         ]),
-                ])
+                ]))
                     ->livewireSubmitHandler('save')
                     ->footer([
                         Actions::make([
@@ -387,7 +442,9 @@ class SiteSettings extends Page
 
     public function save(): void
     {
-        $data = $this->form->getState();
+        // A group page renders only part of the form: keep every field it does
+        // not show at its stored value.
+        $data = array_replace($this->getFormState(), $this->form->getState());
         $activeLocale = $this->resolveActiveLocale($data[static::ACTIVE_LOCALE_FIELD] ?? null);
 
         $this->ensureUniqueIdentifiers($data['contacts'] ?? [], 'contacts');

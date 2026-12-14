@@ -105,7 +105,7 @@ class AdminPanelProvider extends PanelProvider
                     EditPaymentMethod::class,
                     CreateShippingMethod::class,
                     EditShippingMethod::class,
-                    SiteSettings::class,
+                    ...SiteSettings::pages(),
                 ],
             )
             ->renderHook(
