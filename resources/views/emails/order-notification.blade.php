@@ -36,7 +36,7 @@
             <thead><tr>
                 <th style="padding:10px 4px;text-align:left;border-bottom:1px solid #ddd">{{ __('commero::app.order_notifications.product', [], $emailLocale) }}</th>
                 <th style="padding:10px 4px;text-align:right;border-bottom:1px solid #ddd">{{ __('commero::app.order_notifications.quantity', [], $emailLocale) }}</th>
-                <th style="padding:10px 4px;text-align:right;border-bottom:1px solid #ddd">{{ __('commero::app.order_notifications.total_amount', [], $emailLocale) }}</th>
+                <th style="padding:10px 4px;text-align:right;border-bottom:1px solid #ddd;white-space:nowrap">{{ __('commero::app.order_notifications.total_amount', [], $emailLocale) }}</th>
             </tr></thead>
             <tbody>
             <?php foreach ($order->items as $item): ?>
@@ -65,13 +65,13 @@
                         @if(filled($item->product_sku))<br><span style="color:#888;font-size:12px">SKU: {{ $item->product_sku }}</span>@endif
                     </td>
                     <td style="padding:10px 4px;text-align:right;border-bottom:1px solid #eee">{{ $item->quantity }}</td>
-                    <td style="padding:10px 4px;text-align:right;border-bottom:1px solid #eee">{{ number_format((float) $item->unit_price * (int) $item->quantity, 2, '.', ' ') }}</td>
+                    <td style="padding:10px 4px;text-align:right;border-bottom:1px solid #eee;white-space:nowrap">{{ number_format((float) $item->unit_price * (int) $item->quantity, 2, '.', "\u{00A0}") }}</td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
             <tfoot><tr>
                 <td colspan="2" style="padding:14px 4px;text-align:right;font-weight:700">{{ __('commero::app.order_notifications.total_amount', [], $emailLocale) }}</td>
-                <td style="padding:14px 4px;text-align:right;font-weight:700">{{ number_format((float) $order->total_amount, 2, '.', ' ') }}</td>
+                <td style="padding:14px 4px;text-align:right;font-weight:700;white-space:nowrap">{{ number_format((float) $order->total_amount, 2, '.', "\u{00A0}") }}</td>
             </tr></tfoot>
         </table>
 
