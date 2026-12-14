@@ -52,6 +52,8 @@ class CommeroServiceProvider extends ServiceProvider
         $this->registerFilamentPanelProvider();
         $this->registerConsoleCommands();
 
+        // One instance per request: HTML <head> and sitemaps share hreflang clusters.
+        $this->app->scopedIf(\Commero\Support\Seo\HreflangAlternates::class);
         $this->app->bind(ProductRepositoryInterface::class, EloquentProductRepository::class);
         $this->app->bind(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
         $this->app->bind(AttributeRepositoryInterface::class, EloquentAttributeRepository::class);

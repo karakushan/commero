@@ -97,6 +97,18 @@ return [
         ],
     ],
 
+    'seo' => [
+        // Application locale => hreflang value, for locale codes which are not
+        // valid hreflang values themselves, e.g. ['ua-ru' => 'ru-UA'].
+        'hreflang' => [],
+        // Routes rendered from a CMS page at a fixed path: route name => page slug.
+        // Such a page is available in every locale unless its translation is noindex.
+        'page_routes' => [
+            'home' => 'home',
+            'contacts.index' => 'contacts',
+        ],
+    ],
+
     'locales' => [
         'supported' => ['uk', 'en', 'ru', 'es', 'pl'],
         'fallback' => 'uk',

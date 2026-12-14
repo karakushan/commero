@@ -6,8 +6,9 @@
         @if (filled($url['lastmod']))
             <lastmod>{{ $url['lastmod'] }}</lastmod>
         @endif
+        {{-- Alternates come from Commero\Support\Seo\HreflangAlternates, the same source as the HTML <head>. --}}
         @foreach ($url['alternates'] as $alternate)
-            <xhtml:link rel="alternate" hreflang="{{ $alternate['locale'] }}" href="{{ $alternate['href'] }}" />
+            <xhtml:link rel="alternate" hreflang="{{ $alternate['hreflang'] ?? $alternate['locale'] }}" href="{{ $alternate['href'] }}" />
         @endforeach
     </url>
 @endforeach
