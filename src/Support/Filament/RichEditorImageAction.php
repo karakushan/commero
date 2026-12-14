@@ -6,6 +6,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\RichEditor\EditorCommand;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Enums\Width;
@@ -27,6 +28,7 @@ class RichEditorImageAction
                 'alt' => static::normalizeText($arguments['alt'] ?? null),
                 'width' => static::normalizeDimension($arguments['width'] ?? null),
                 'height' => static::normalizeDimension($arguments['height'] ?? null),
+                'align' => RichEditorImageAlignmentExtension::normalize($arguments['align'] ?? null),
             ])
             ->schema(fn (array $arguments, RichEditor $component): array => [
                 FileUpload::make('file')
@@ -62,6 +64,15 @@ class RichEditorImageAction
                                 'regex:/^\\d+(?:\\.\\d+)?(?:%|px|em|rem|vw|vh)?$/i',
                             ])
                             ->helperText(__('commero::admin.rich_editor.image.dimension_hint')),
+                        Select::make('align')
+                            ->label(__('commero::admin.rich_editor.image.align'))
+                            ->placeholder(__('commero::admin.rich_editor.image.align_none'))
+                            ->options([
+                                'left' => __('commero::admin.rich_editor.image.align_left'),
+                                'center' => __('commero::admin.rich_editor.image.align_center'),
+                                'right' => __('commero::admin.rich_editor.image.align_right'),
+                            ])
+                            ->columnSpanFull(),
                     ])
                     ->columnSpanFull(),
             ])
@@ -84,6 +95,7 @@ class RichEditorImageAction
                     'title' => static::normalizeText($data['title'] ?? null),
                     'width' => static::normalizeDimension($data['width'] ?? null),
                     'height' => static::normalizeDimension($data['height'] ?? null),
+                    'align' => RichEditorImageAlignmentExtension::normalize($data['align'] ?? null),
                     'id' => $id,
                     'src' => $src,
                 ];

@@ -311,7 +311,7 @@ class PostResource extends AdminResource
                     ])
                     ->toolbarButtons([
                         ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript', 'link'],
-                        ['h2', 'h3'],
+                        ['h2', 'h3', 'h4'],
                         ['alignStart', 'alignCenter', 'alignEnd'],
                         ['blockquote', 'codeBlock', 'bulletList', 'orderedList'],
                         ['table', 'attachFiles', RichEditorImageAction::NAME],

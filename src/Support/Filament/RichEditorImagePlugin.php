@@ -20,7 +20,7 @@ class RichEditorImagePlugin implements HasToolbarButtons, RichContentPlugin
      */
     public function getTipTapPhpExtensions(): array
     {
-        return [];
+        return [app(RichEditorImageAlignmentExtension::class)];
     }
 
     /**
@@ -41,7 +41,7 @@ class RichEditorImagePlugin implements HasToolbarButtons, RichContentPlugin
                 ->label(__('commero::admin.rich_editor.image.button'))
                 ->action(
                     action: RichEditorImageAction::NAME,
-                    arguments: '{ alt: $getEditor().getAttributes(\'image\')?.alt, title: $getEditor().getAttributes(\'image\')?.title, width: $getEditor().getAttributes(\'image\')?.width, height: $getEditor().getAttributes(\'image\')?.height, id: $getEditor().getAttributes(\'image\')?.id, src: $getEditor().getAttributes(\'image\')?.src }',
+                    arguments: '{ alt: $getEditor().getAttributes(\'image\')?.alt, title: $getEditor().getAttributes(\'image\')?.title, width: $getEditor().getAttributes(\'image\')?.width, height: $getEditor().getAttributes(\'image\')?.height, align: $getEditor().getAttributes(\'image\')?.align, id: $getEditor().getAttributes(\'image\')?.id, src: $getEditor().getAttributes(\'image\')?.src }',
                 )
                 ->activeKey('image')
                 ->icon('heroicon-o-photo'),

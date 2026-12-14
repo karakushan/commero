@@ -144,8 +144,27 @@ class CommeroServiceProvider extends ServiceProvider
                 ->plugins([
                     RichEditorImagePlugin::make(),
                 ])
-                ->resizableImages(true);
+                ->resizableImages(true)
+                // Filament's default toolbar only offers H2/H3; SEO/content text needs H4 as well.
+                ->toolbarButtons(fn (RichEditor $component): array => self::withHeadingFour($component->getDefaultToolbarButtons()));
         });
+    }
+
+    /**
+     * @param  array<string | array<string>>  $buttons
+     * @return array<string | array<string>>
+     */
+    private static function withHeadingFour(array $buttons): array
+    {
+        return array_map(function (string | array $group): string | array {
+            if (! is_array($group) || ! in_array('h3', $group, true) || in_array('h4', $group, true)) {
+                return $group;
+            }
+
+            $position = array_search('h3', $group, true) + 1;
+
+            return [...array_slice($group, 0, $position), 'h4', ...array_slice($group, $position)];
+        }, $buttons);
     }
 
     private function mergePackageConfig(): void

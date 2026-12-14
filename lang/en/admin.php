@@ -77,6 +77,11 @@ return [
             'width' => 'Width',
             'height' => 'Height',
             'dimension_hint' => 'Optional. Use pixels or CSS units such as %.',
+            'align' => 'Alignment',
+            'align_none' => 'No alignment',
+            'align_left' => 'Left (text wraps)',
+            'align_center' => 'Center',
+            'align_right' => 'Right (text wraps)',
         ],
     ],
     'resources' => [

@@ -1,6 +1,12 @@
 const { Extension } = window.FilamentRichEditor.tiptap.core
 const { NodeSelection, Plugin } = window.FilamentRichEditor.tiptap.pmState
 
+const alignmentAttributes = {
+    left: { 'data-align': 'left', style: 'float: left; margin: 0 1.5rem 1rem 0' },
+    right: { 'data-align': 'right', style: 'float: right; margin: 0 0 1rem 1.5rem' },
+    center: { 'data-align': 'center', style: 'display: block; margin-left: auto; margin-right: auto' },
+}
+
 const findImageNode = (view, position) => {
     const document = view.state.doc
     let image = null
@@ -47,6 +53,7 @@ const mountImageAction = (view, image) => {
             title: image.node.attrs.title,
             width: image.node.attrs.width,
             height: image.node.attrs.height,
+            align: image.node.attrs.align,
             id: image.node.attrs.id,
             src: image.node.attrs.src,
         },
@@ -58,6 +65,25 @@ const mountImageAction = (view, image) => {
 
 export default () => Extension.create({
     name: 'commeroImageDoubleClick',
+
+    addGlobalAttributes() {
+        return [
+            {
+                types: ['image'],
+                attributes: {
+                    align: {
+                        default: null,
+                        parseHTML: (element) => {
+                            const align = element.getAttribute('data-align')
+
+                            return ['left', 'center', 'right'].includes(align) ? align : null
+                        },
+                        renderHTML: (attributes) => alignmentAttributes[attributes.align] ?? {},
+                    },
+                },
+            },
+        ]
+    },
 
     addProseMirrorPlugins() {
         return [
