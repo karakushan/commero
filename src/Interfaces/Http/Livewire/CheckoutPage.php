@@ -203,8 +203,8 @@ class CheckoutPage extends Component
     protected function rules(Collection $shippingMethods, Collection $paymentMethods): array
     {
         $requiresNovaPoshtaWarehouse = $this->selectedShippingMethodRequiresNovaPoshta($shippingMethods);
-        // No delivery method available (e.g. all hidden for this language): the order is still accepted
-        // with a free-form address, and the manager agrees on delivery with the customer.
+        // No delivery method available (e.g. all hidden for this language): the delivery block is hidden
+        // and the order is accepted without delivery details; the manager agrees on delivery with the customer.
         $hasShippingMethods = $shippingMethods->isNotEmpty();
 
         return [
@@ -218,8 +218,8 @@ class CheckoutPage extends Component
             'shippingLastName' => ['nullable', 'required_if:hasOtherRecipient,true', 'string', 'max:255'],
             'shippingPhone' => $this->ukrainianPhoneRules(required: $this->hasOtherRecipient),
             'shippingEmail' => ['nullable', 'email', 'max:255'],
-            'deliveryCityRef' => ['required', 'string', 'max:255'],
-            'deliveryCityName' => ['required', 'string', 'max:255'],
+            'deliveryCityRef' => [$hasShippingMethods ? 'required' : 'nullable', 'string', 'max:255'],
+            'deliveryCityName' => [$hasShippingMethods ? 'required' : 'nullable', 'string', 'max:255'],
             'deliveryWarehouseRef' => [$requiresNovaPoshtaWarehouse ? 'required' : 'nullable', 'string', 'max:255'],
             'deliveryWarehouseName' => [$requiresNovaPoshtaWarehouse ? 'required' : 'nullable', 'string', 'max:255'],
             'deliveryStreet' => ['nullable', 'string', 'max:255'],
