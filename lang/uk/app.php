@@ -22,6 +22,7 @@ return [
         'items' => 'Товари',
         'product' => 'Товар',
         'quantity' => 'Кількість',
+        'quantity_short' => 'К-сть',
         'total_amount' => 'Сума',
         'comment' => 'Коментар',
         'payment_method' => 'Спосіб оплати',

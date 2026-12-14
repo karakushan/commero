@@ -22,6 +22,7 @@ return [
         'items' => 'Products',
         'product' => 'Product',
         'quantity' => 'Quantity',
+        'quantity_short' => 'Qty',
         'total_amount' => 'Total',
         'comment' => 'Comment',
         'payment_method' => 'Payment method',
