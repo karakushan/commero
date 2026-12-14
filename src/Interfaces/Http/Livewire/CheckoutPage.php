@@ -108,6 +108,8 @@ class CheckoutPage extends Component
             ->where('is_active', true)
             ->get(['id', 'code', 'name']);
 
+        $this->fillManualNovaPostRefs($shippingMethods);
+
         $validated = $this->validate($this->rules($shippingMethods, $paymentMethods), [], $this->validationAttributes());
 
         if (! auth()->check() && ($validated['registerCustomer'] ?? false) && $this->existingCustomerConflicts($validated)) {
@@ -117,7 +119,7 @@ class CheckoutPage extends Component
         $shippingMethod = $shippingMethods->firstWhere('id', (int) $validated['selectedShippingMethod']);
         $paymentMethod = $paymentMethods->firstWhere('id', (int) $validated['selectedPaymentMethod']);
 
-        if (! $shippingMethod || ! $paymentMethod) {
+        if (($shippingMethods->isNotEmpty() && ! $shippingMethod) || ! $paymentMethod) {
             $this->addError('checkout', __('Unable to resolve the selected delivery or payment method.'));
 
             return;
@@ -186,6 +188,7 @@ class CheckoutPage extends Component
             'isLoggedIn' => auth()->check(),
             'novaPoshtaConfigured' => $novaPoshtaService->hasApiKey(),
             'novaPoshtaMethodsConfigured' => $this->novaPoshtaMethodsConfigured($shippingMethods),
+            'manualNovaPostMethodIds' => $this->manualNovaPostMethodIds($shippingMethods),
             'novaPoshtaMethodIds' => $shippingMethods
                 ->filter(fn (ShippingMethod $shippingMethod): bool => $shippingMethod->isNovaPoshta())
                 ->pluck('id')
@@ -200,6 +203,9 @@ class CheckoutPage extends Component
     protected function rules(Collection $shippingMethods, Collection $paymentMethods): array
     {
         $requiresNovaPoshtaWarehouse = $this->selectedShippingMethodRequiresNovaPoshta($shippingMethods);
+        // No delivery method available (e.g. all hidden for this language): the order is still accepted
+        // with a free-form address, and the manager agrees on delivery with the customer.
+        $hasShippingMethods = $shippingMethods->isNotEmpty();
 
         return [
             'firstName' => ['required', 'string', 'max:255'],
@@ -220,13 +226,13 @@ class CheckoutPage extends Component
             'deliveryHouse' => ['nullable', 'string', 'max:255'],
             'deliveryApartment' => ['nullable', 'string', 'max:255'],
             'selectedShippingMethod' => [
-                'required',
+                $hasShippingMethods ? 'required' : 'nullable',
                 'integer',
                 Rule::in($shippingMethods->pluck('id')->all()),
                 function (string $attribute, mixed $value, Closure $fail) use ($requiresNovaPoshtaWarehouse, $shippingMethods): void {
                     $method = $shippingMethods->firstWhere('id', (int) $value);
 
-                    if ($requiresNovaPoshtaWarehouse && $method && ! $this->novaPoshtaProviderConfigured($method)) {
+                    if ($requiresNovaPoshtaWarehouse && $method && ! $this->novaPoshtaProviderConfigured($method) && ! $this->usesManualNovaPost($method)) {
                         $fail(__('Nova Poshta delivery is temporarily unavailable.'));
                     }
                 },
@@ -372,6 +378,28 @@ class CheckoutPage extends Component
         $this->deliveryApartment = '';
     }
 
+    /**
+     * International Nova Post without an API key: the customer types the city
+     * and branch by hand instead of picking them from lists.
+     */
+    protected function usesManualNovaPost(ShippingMethod $shippingMethod): bool
+    {
+        return $shippingMethod->isInternationalNovaPost()
+            && ! app(NovaPostService::class)->hasApiKey();
+    }
+
+    /**
+     * @return list<int>
+     */
+    protected function manualNovaPostMethodIds(Collection $shippingMethods): array
+    {
+        return $shippingMethods
+            ->filter(fn (ShippingMethod $shippingMethod): bool => $this->usesManualNovaPost($shippingMethod))
+            ->map(fn (ShippingMethod $shippingMethod): int => (int) $shippingMethod->id)
+            ->values()
+            ->all();
+    }
+
     protected function novaPoshtaProviderConfigured(ShippingMethod $shippingMethod): bool
     {
         return $shippingMethod->isInternationalNovaPost()
@@ -390,6 +418,31 @@ class CheckoutPage extends Component
                 (int) $shippingMethod->id => $this->novaPoshtaProviderConfigured($shippingMethod),
             ])
             ->all();
+    }
+
+    /**
+     * Manually typed city/branch have no API ids: store the text as the ref.
+     */
+    protected function fillManualNovaPostRefs(Collection $shippingMethods): void
+    {
+        if ($shippingMethods->isEmpty()) {
+            $this->selectedShippingMethod = null;
+            $this->deliveryCityName = trim($this->deliveryCityName);
+            $this->deliveryCityRef = $this->deliveryCityName;
+
+            return;
+        }
+
+        $shippingMethod = $shippingMethods->firstWhere('id', (int) $this->selectedShippingMethod);
+
+        if (! $shippingMethod instanceof ShippingMethod || ! $this->usesManualNovaPost($shippingMethod)) {
+            return;
+        }
+
+        $this->deliveryCityName = trim($this->deliveryCityName);
+        $this->deliveryCityRef = $this->deliveryCityName;
+        $this->deliveryWarehouseName = trim($this->deliveryWarehouseName);
+        $this->deliveryWarehouseRef = $this->deliveryWarehouseName;
     }
 
     private function selectedShippingMethodRequiresNovaPoshta(Collection $shippingMethods): bool

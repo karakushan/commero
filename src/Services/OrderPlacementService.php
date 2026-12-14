@@ -20,7 +20,7 @@ class OrderPlacementService
         array $validated,
         array $cart,
         ?User $user,
-        ShippingMethod $shippingMethod,
+        ?ShippingMethod $shippingMethod,
         PaymentMethod $paymentMethod,
     ): Order {
         $order = $this->createOrder(
@@ -42,8 +42,8 @@ class OrderPlacementService
                 'payment_parts' => ((int) ($validated['paymentParts'] ?? 0)) ?: null,
                 // Per-order limit of payments in parts (e.g. the strictest product limit in the cart).
                 'payment_payload' => ((int) ($validated['paymentMaxParts'] ?? 0)) > 0 ? ['_max_parts' => (int) $validated['paymentMaxParts']] : null,
-                'shipping_method_code' => $shippingMethod->code,
-                'shipping_method_name' => $shippingMethod->name,
+                'shipping_method_code' => $shippingMethod?->code,
+                'shipping_method_name' => $shippingMethod?->name,
                 'delivery_city_ref' => ($validated['deliveryCityRef'] ?? null) ?: null,
                 'delivery_city_name' => ($validated['deliveryCityName'] ?? null) ?: null,
                 'delivery_warehouse_ref' => ($validated['deliveryWarehouseRef'] ?? null) ?: null,
@@ -73,7 +73,7 @@ class OrderPlacementService
                 'last_name' => $validated['lastName'],
                 'phone' => Phone::normalize($validated['phone']),
                 'email' => trim($validated['email']),
-                'delivery_shipping_method_id' => $shippingMethod->id,
+                'delivery_shipping_method_id' => $shippingMethod?->id,
                 'delivery_city_ref' => ($validated['deliveryCityRef'] ?? null) ?: null,
                 'delivery_city_name' => ($validated['deliveryCityName'] ?? null) ?: null,
                 'delivery_warehouse_ref' => ($validated['deliveryWarehouseRef'] ?? null) ?: null,
