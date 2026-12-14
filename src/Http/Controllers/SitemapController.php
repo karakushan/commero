@@ -16,6 +16,8 @@ class SitemapController extends Controller
 
     public function map(string $map, SitemapBuilder $sitemapBuilder): Response
     {
+        abort_unless(SitemapBuilder::isEnabled($map), 404);
+
         return $this->xml('commero::sitemap.urlset', [
             'urls' => $sitemapBuilder->entries($map),
         ]);

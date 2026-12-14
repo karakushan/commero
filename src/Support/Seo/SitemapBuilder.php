@@ -7,6 +7,7 @@ use Commero\Models\CityCategory;
 use Commero\Models\Page;
 use Commero\Models\PostCategory;
 use Commero\Models\Product;
+use Commero\Marketing\Tracking;
 use Commero\Support\EntityLinkService;
 use DateTimeInterface;
 
@@ -61,13 +62,38 @@ class SitemapBuilder
     }
 
     /**
+     * A map is served and listed in the index only when it is configured
+     * and not switched off in the site settings.
+     */
+    public static function isEnabled(string $map): bool
+    {
+        return array_key_exists($map, (array) config('commero.sitemap.maps', []))
+            && ! in_array($map, static::disabledMaps(), true);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function disabledMaps(): array
+    {
+        return array_values(array_map(
+            'strval',
+            (array) (Tracking::setting()?->sitemap_disabled_maps ?? []),
+        ));
+    }
+
+    /**
      * @return array<string, string>
      */
     private function mapPaths(): array
     {
-        return array_map(
-            static fn (mixed $path): string => ltrim((string) $path, '/'),
-            (array) config('commero.sitemap.maps', []),
+        return array_filter(
+            array_map(
+                static fn (mixed $path): string => ltrim((string) $path, '/'),
+                (array) config('commero.sitemap.maps', []),
+            ),
+            static fn (string $path, string $map): bool => static::isEnabled($map),
+            ARRAY_FILTER_USE_BOTH,
         );
     }
 

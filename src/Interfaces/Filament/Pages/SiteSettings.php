@@ -11,7 +11,9 @@ use Commero\Rules\FlexibleUrl;
 use Commero\Support\EntityLinkService;
 use Commero\Support\Filament\AdminLocales;
 use Commero\Support\Locales;
+use Commero\Support\Seo\SitemapBuilder;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -224,6 +226,16 @@ class SiteSettings extends Page
                                 ->minValue(1),
                         ])
                         ->columns(2),
+                    Section::make(__('commero::admin.site_setting.sitemap_section'))
+                        ->visible(fn (): bool => $this->activeLocale === Locales::default() && $this->getSitemapOptions() !== [])
+                        ->description(fn (): string => __('commero::admin.site_setting.sitemap_hint', ['url' => url('/'.ltrim((string) config('commero.sitemap.index_path', 'sitemap.xml'), '/'))]))
+                        ->schema([
+                            CheckboxList::make('sitemap_enabled_maps')
+                                ->label(__('commero::admin.site_setting.sitemap_enabled_maps'))
+                                ->options(fn (): array => $this->getSitemapOptions())
+                                ->bulkToggleable()
+                                ->columns(2),
+                        ]),
                     Section::make(__('commero::admin.site_setting.monobank_parts_section'))
                         ->visible(fn (): bool => $this->activeLocale === Locales::default())
                         ->description(fn (): string => __('commero::admin.site_setting.monobank_parts_hint', ['url' => route('payment.callback', ['gateway' => 'monobank-parts'])]))
@@ -474,6 +486,39 @@ class SiteSettings extends Page
         ]);
     }
 
+    /**
+     * Configured sitemaps: map key => its public path.
+     *
+     * @return array<string, string>
+     */
+    protected function getSitemapOptions(): array
+    {
+        return collect((array) config('commero.sitemap.maps', []))
+            ->mapWithKeys(fn (mixed $path, mixed $map): array => [(string) $map => '/'.ltrim((string) $path, '/')])
+            ->all();
+    }
+
+    /**
+     * Store the switched-off maps, so maps added to the config later start enabled.
+     * Maps no longer in the config keep their saved state.
+     *
+     * @param  array<int, mixed>  $enabled
+     * @param  array<int, mixed>  $previouslyDisabled
+     * @return array<int, string>|null
+     */
+    protected function disabledSitemapMaps(array $enabled, array $previouslyDisabled): ?array
+    {
+        $configured = array_keys($this->getSitemapOptions());
+        $enabled = array_map('strval', $enabled);
+
+        $disabled = array_values(array_unique([
+            ...array_diff($configured, $enabled),
+            ...array_diff(array_map('strval', $previouslyDisabled), $configured),
+        ]));
+
+        return $disabled === [] ? null : $disabled;
+    }
+
     protected function getFormState(?SiteSetting $record = null): array
     {
         $record ??= $this->getRecord();
@@ -510,6 +555,10 @@ class SiteSettings extends Page
             'body_code' => $record?->getRawOriginal('body_code'),
             'google_shopping_enabled' => (bool) ($record?->getRawOriginal('google_shopping_enabled') ?? true),
             'google_shopping_category_id' => $record?->getRawOriginal('google_shopping_category_id'),
+            'sitemap_enabled_maps' => array_values(array_diff(
+                array_keys($this->getSitemapOptions()),
+                array_map('strval', (array) ($record?->sitemap_disabled_maps ?? [])),
+            )),
             'contacts' => $record?->getEditableContactsForLocale($activeLocale) ?? [],
             'addresses' => collect($record?->getEditableAddresses() ?? [])
                 ->map(fn (array $item): array => [
@@ -557,6 +606,9 @@ class SiteSettings extends Page
             'body_code' => array_key_exists('body_code', $data) ? $this->normalizeTextValue($data['body_code']) : $record->body_code,
             'google_shopping_enabled' => array_key_exists('google_shopping_enabled', $data) ? (bool) $data['google_shopping_enabled'] : (bool) ($record->google_shopping_enabled ?? true),
             'google_shopping_category_id' => array_key_exists('google_shopping_category_id', $data) ? (((int) $data['google_shopping_category_id']) ?: null) : $record->google_shopping_category_id,
+            'sitemap_disabled_maps' => array_key_exists('sitemap_enabled_maps', $data)
+                ? $this->disabledSitemapMaps((array) $data['sitemap_enabled_maps'], (array) ($record->sitemap_disabled_maps ?? []))
+                : $record->sitemap_disabled_maps,
             'multi_currency_enabled' => (bool) ($data['multi_currency_enabled'] ?? false),
             'country_source' => $data['multi_currency_enabled'] ? ($data['country_source'] ?? null) : null,
             'show_price_decimals' => (bool) ($data['show_price_decimals'] ?? false),
