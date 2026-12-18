@@ -100,7 +100,7 @@ class UpsertProductService
             ->values();
 
         if ($normalizedImages->isEmpty()) {
-            $product->images()->delete();
+            $product->images()->get()->each(fn ($row) => $row->delete());
 
             return;
         }
@@ -128,8 +128,39 @@ class UpsertProductService
             })
             ->all();
 
-        $product->images()->delete();
-        $product->images()->createMany($normalizedImages);
+        $this->upsertImages($product, $normalizedImages);
+    }
+
+    /**
+     * Keeps existing gallery rows whose file is unchanged and only creates or deletes
+     * the rows that differ. Re-creating every row on each save re-imported every
+     * file into the media library (copy + checksum + conversions), which made
+     * saving a product with a large gallery take several seconds.
+     *
+     * @param  array<int, array{path: string, alt: ?string, sort: int, is_primary: bool}>  $images
+     */
+    private function upsertImages(Product $product, array $images): void
+    {
+        $existing = $product->images()->orderBy('id')->get()->groupBy('path');
+
+        foreach ($images as $image) {
+            $row = $existing->get($image['path'])?->shift();
+
+            if ($row) {
+                $row->fill($image);
+
+                if ($row->isDirty()) {
+                    $row->save();
+                }
+
+                continue;
+            }
+
+            $product->images()->create($image);
+        }
+
+        // Delete one by one so media-library cleans up each row's media and files.
+        $existing->collapse()->each(fn ($row) => $row->delete());
     }
 
     private function syncSimpleProductVariant(Product $product, array $payload): void
