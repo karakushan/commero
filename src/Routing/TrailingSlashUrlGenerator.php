@@ -37,6 +37,10 @@ class TrailingSlashUrlGenerator extends UrlGenerator
 
     public function format($root, $path, $route = null)
     {
+        // Keep the #fragment out of the path, otherwise the slash lands after it ("#reviews/").
+        [$path, $fragment] = array_pad(explode('#', $path, 2), 2, null);
+        $fragment = $fragment === null ? '' : '#'.$fragment;
+
         $path = '/'.trim($path, '/');
 
         if ($this->formatHostUsing) {
@@ -52,10 +56,10 @@ class TrailingSlashUrlGenerator extends UrlGenerator
             : TrailingSlash::normalize($path);
 
         if ($path === '/') {
-            return rtrim($root, '/').'/';
+            return rtrim($root, '/').'/'.$fragment;
         }
 
-        return rtrim($root, '/').$path;
+        return rtrim($root, '/').$path.$fragment;
     }
 
     protected function shouldKeepWithoutTrailingSlash(string $path, ?Route $route): bool
