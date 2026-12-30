@@ -31,7 +31,7 @@ trait HasCommeroMedia
 
                 $media = app(MediaService::class)->importLegacy($model, $collection, $model->getAttribute($field));
 
-                if ($media) {
+                if ($media && app(MediaService::class)->canGenerateConversions($media)) {
                     GenerateMediaConversions::dispatch($media->getKey(), [], true)
                         ->onQueue(config('commero.media.queue.queue', 'media'))
                         ->afterCommit();

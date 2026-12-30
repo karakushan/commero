@@ -49,7 +49,7 @@ class GenerateMediaCommand extends Command
                     $record->getAttribute($mediaService->legacyFieldFor($record, $collection)),
                 );
 
-                if (! $media) {
+                if (! $media || ! $mediaService->canGenerateConversions($media)) {
                     $skipped++;
                     continue;
                 }

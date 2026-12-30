@@ -34,7 +34,7 @@ class GenerateMediaConversions implements ShouldQueue
     {
         $media = Media::query()->find($this->mediaId);
 
-        if (! $media) {
+        if (! $media || ! $mediaService->canGenerateConversions($media)) {
             return;
         }
 

@@ -6,10 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\MediaLibrary\Conversions\ConversionCollection;
+use Spatie\MediaLibrary\Conversions\ImageGenerators\ImageGeneratorFactory;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class MediaService
 {
+    /**
+     * Whether this server can build conversions for the file. SVG, for
+     * example, needs Imagick; without it the original is served as is.
+     */
+    public function canGenerateConversions(Media $media): bool
+    {
+        return ImageGeneratorFactory::forMedia($media) !== null;
+    }
+
     public function onlyMissingConversions(Media $media, ConversionCollection $conversions): ConversionCollection
     {
         return $conversions->reject(function ($conversion) use ($media): bool {
